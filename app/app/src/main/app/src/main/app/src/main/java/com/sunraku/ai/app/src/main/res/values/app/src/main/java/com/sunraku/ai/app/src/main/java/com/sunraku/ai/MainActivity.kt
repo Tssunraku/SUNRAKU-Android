@@ -14,7 +14,10 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var voice: VoiceAssistant
+    private lateinit var speech: SpeechHelper
     private lateinit var status: TextView
+
+    private var voiceEnabled = true
 
     private val permissionLauncher =
         registerForActivityResult(
@@ -34,8 +37,13 @@ class MainActivity : AppCompatActivity() {
         voice = VoiceAssistant(this) { result ->
             runOnUiThread {
                 status.text = "आपने कहा: $result"
+                if (voiceEnabled) {
+                    speech.speak("आपने कहा: $result")
+                }
             }
         }
+
+        speech = SpeechHelper(this)
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -85,16 +93,53 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val speak = Button(this).apply {
+            text = "🔊 TEST VOICE"
+            setOnClickListener {
+                speech.speak("नमस्ते! मैं SUNRAKU AI हूँ।")
+            }
+        }
+
+        val toggle = Button(this).apply {
+            text = "VOICE ON / OFF"
+            setOnClickListener {
+                voiceEnabled = !voiceEnabled
+                speech.setEnabled(voiceEnabled)
+                text = if (voiceEnabled) "🔊 VOICE ON" else "🔇 VOICE OFF"
+            }
+        }
+
+        val male = Button(this).apply {
+            text = "👨 MALE VOICE"
+            setOnClickListener {
+                speech.setVoice(true)
+                status.text = "Male voice selected"
+            }
+        }
+
+        val female = Button(this).apply {
+            text = "👩 FEMALE VOICE"
+            setOnClickListener {
+                speech.setVoice(false)
+                status.text = "Female voice selected"
+            }
+        }
+
         layout.addView(title)
         layout.addView(status)
         layout.addView(start)
         layout.addView(stop)
+        layout.addView(speak)
+        layout.addView(toggle)
+        layout.addView(male)
+        layout.addView(female)
 
         setContentView(layout)
     }
 
     override fun onDestroy() {
         voice.destroy()
+        speech.destroy()
         super.onDestroy()
     }
 }
