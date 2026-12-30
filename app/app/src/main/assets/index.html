@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090817">
+<title>SUNRAKU AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#090817;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:12px}
+.logo{font-size:38px;font-weight:bold;color:#b58aff;letter-spacing:3px}
+.sub{color:#aaa;font-size:13px}
+button,select,textarea,input{font:inherit;border-radius:10px}
+button{border:0;padding:12px;background:#7045d8;color:white;cursor:pointer}
+button:disabled{opacity:.6}
+.tabs{display:flex;gap:8px;margin:15px 0;flex-wrap:wrap}
+.tabs button{flex:1;min-width:65px}
+.panel{background:#151329;border:1px solid #393052;border-radius:14px;padding:13px;margin-bottom:13px}
+.hidden{display:none!important}
+#chatBox{height:43vh;min-height:250px;overflow-y:auto;padding:10px;background:#0e0c1d;border-radius:12px;margin-bottom:12px}
+.msg{padding:11px 13px;border-radius:12px;margin:9px 0;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.user{background:#5633a5;margin-left:auto}
+.ai{background:#27243b;margin-right:auto}
+input,textarea,select{width:100%;padding:12px;background:#0e0c1d;color:white;border:1px solid #51436d;margin:7px 0}
+textarea{min-height:100px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1;min-width:90px}
+.status{color:#bca1ff;font-size:13px;margin:10px 0}
+.small{font-size:12px;color:#aaa}
+#home{position:fixed;inset:0;z-index:1000;background:radial-gradient(circle,#29204d,#090817 70%);display:flex;align-items:center;justify-content:center;text-align:center;padding:25px}
+.homeBox{width:100%;max-width:400px}
+.homeLogo{font-size:75px;font-weight:bold;color:#b58aff}
+.homeBox h1{color:#b58aff;letter-spacing:3px}
+.homeBox p{color:#ccc;line-height:1.7}
+#startButton{width:100%;padding:17px;font-size:17px;margin-top:20px}
+</style>
+</head>
+<body>
+
+<div id="home">
+ <div class="homeBox">
+  <div class="homeLogo">S</div>
+  <h1>SUNRAKU AI</h1>
+  <p>नमस्ते! आपका स्वागत है सनराकू AI में।</p>
+  <p class="small">आपका Personal AI Assistant</p>
+  <button id="startButton" onclick="startApp()">▶ START SUNRAKU AI</button>
+ </div>
+</div>
+
+<header>
+ <div class="logo">S</div>
+ <div class="logo">SUNRAKU AI</div>
+ <div class="sub">YOUR PERSONAL AI ASSISTANT</div>
+</header>
+
+<div class="tabs">
+<button onclick="showTab('chat')">AI Chat</button>
+<button onclick="showTab('translator')">Translator</button>
+<button onclick="showTab('voice')">Voice AI</button>
+<button onclick="showTab('exam')">Exam AI</button>
+</div>
+
+<section id="chat" class="panel">
+<h3>💬 SUNRAKU AI Chat</h3>
+<div id="chatBox"></div>
+<div style="display:flex;gap:7px">
+<input id="message" placeholder="अपना सवाल लिखें..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button onclick="sendMessage()">Send</button>
+</div>
+<div class="actions">
+<button onclick="startListening()">🎤 बोलें</button>
+<button onclick="stopSpeaking()">🔇 आवाज बंद</button>
+<button onclick="newChat()">New Chat</button>
+</div>
+<div id="chatStatus" class="status"></div>
+</section>
+
+<section id="translator" class="panel hidden">
+<h3>🌐 SUNRAKU Translator</h3>
+<select id="targetLanguage">
+<option>Hindi</option><option>English</option><option>French</option>
+<option>German</option><option>Spanish</option><option>Japanese</option>
+<option>Chinese</option><option>Arabic</option><option>Urdu</option><option>Russian</option>
+</select>
+<textarea id="translateInput" placeholder="यहाँ टेक्स्ट लिखें..."></textarea>
+<button onclick="translateText()" style="width:100%">Translate</button>
+<div id="translateStatus" class="status"></div>
+<h4>अनुवाद:</h4>
+<div id="translateOutput" class="msg ai">यहाँ अनुवाद दिखाई देगा।</div>
+<div class="actions">
+<button onclick="copyTranslation()">Copy</button>
+<button onclick="speakText(document.getElementById('translateOutput').textContent)">🔊 सुनें</button>
+</div>
+</section>
+
+<section id="voice" class="panel hidden">
+<h3>🎙️ SUNRAKU Voice Assistant</h3>
+<label>Voice ON / OFF</label>
+<select id="voiceEnabled"><option value="on">ON</option><option value="off">OFF</option></select>
+<label>Voice प्रकार</label>
+<select id="voiceGender"><option value="female">Female Voice</option><option value="male">Male Voice</option></select>
+<label>Voice चुनें</label>
+<select id="voiceSelect"></select>
+<label>भाषा</label>
+<select id="voiceLanguage">
+<option value="hi-IN">Hindi</option>
+<option value="en-IN">English India</option>
+<option value="en-US">English US</option>
+</select>
+<label>आवाज की गति</label>
+<select id="voiceRate">
+<option value="0.85">Slow</option>
+<option value="1" selected>Normal</option>
+<option value="1.15">Fast</option>
+</select>
+<label>क्या बोलकर सुनाना है?</label>
+<select id="readMessages">
+<option value="ai">केवल AI के जवाब</option>
+<option value="both">User और AI दोनों</option>
+<option value="off">कुछ नहीं</option>
+</select>
+<div class="actions">
+<button onclick="speakText('नमस्ते! आपका स्वागत है सनराकू AI में।')">🔊 Voice Test</button>
+<button onclick="startListening()">🎤 बोलें</button>
+<button onclick="stopSpeaking()">🔇 Stop</button>
+</div>
+<div id="voiceStatus" class="status">Voice Assistant तैयार है।</div>
+<hr>
+<h3>♾️ Conversation Mode</h3>
+<button id="conversationButton" onclick="toggleConversation()" style="width:100%">▶ Start Conversation</button>
+<div id="conversationStatus" class="status">Conversation बंद है।</div>
+</section>
+
+<section id="exam" class="panel hidden">
+<h3>📚 SUNRAKU Exam AI</h3>
+<p class="small">पढ़ाई और परीक्षा से जुड़े सवाल पूछें।</p>
+<textarea id="examInput" placeholder="अपना सवाल यहाँ लिखें..."></textarea>
+<div class="actions">
+<button onclick="askExam()">Submit Question</button>
+<button onclick="clearExam()">Clear</button>
+</div>
+<div id="examStatus" class="status"></div>
+<h4>AI का जवाब:</h4>
+<div id="examOutput" class="msg ai">यहाँ जवाब दिखाई देगा।</div>
+<div class="actions">
+<button onclick="speakExamAnswer()">🔊 सुनें</button>
+<button onclick="copyExamAnswer()">Copy Answer</button>
+</div>
+</section>
+
+<script>
+const API_URL="https://sunraku-ai.onrender.com/api/chat";
+const HISTORY_KEY="sunraku_ai_history_v3";
+const SETTINGS_KEY="sunraku_ai_settings_v3";
+
+let history=[];
+let busy=false,examBusy=false;
+let conversationMode=false;
+let recognition=null;
+let availableVoices=[];
+let examWelcomePlayed=false;
+
+const chatBox=document.getElementById("chatBox");
+const voiceSelect=document.getElementById("voiceSelect");
+
+function startApp(){
+ const button=document.getElementById("startButton");
+ button.disabled=true;
+ button.textContent="शुरू हो रहा है...";
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  speechSynthesis.resume();
+  const u=new SpeechSynthesisUtterance("नमस्ते! आपका स्वागत है सनराकू AI में।");
+  u.lang="hi-IN";
+  u.rate=1;
+  u.onend=openApp;
+  u.onerror=openApp;
+  speechSynthesis.speak(u);
+  setTimeout(openApp,7000);
+ }else openApp();
+}
+
+function openApp(){
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("startButton").disabled=false;
+}
+
+function showTab(tab){
+ ["chat","translator","voice","exam"].forEach(id=>{
+  document.getElementById(id).classList.toggle("hidden",id!==tab);
+ });
+ if(tab==="exam"&&!examWelcomePlayed){
+  examWelcomePlayed=true;
+  speakText("नमस्ते! आपका स्वागत है सनराकू Exam AI में। पढ़ाई शुरू करते हैं।");
+ }
+}
+
+function addMessage(text,role,save=true){
+ const div=document.createElement("div");
+ div.className="msg "+(role==="user"?"user":"ai");
+ div.textContent=text;
+ chatBox.appendChild(div);
+ chatBox.scrollTop=chatBox.scrollHeight;
+ if(save){
+  history.push({role,content:text});
+  history=history.slice(-40);
+  saveHistory();
+ }
+ return div;
+}
+
+function saveHistory(){
+ try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history));}catch(e){}
+}
+
+function loadHistory(){
+ try{
+  history=JSON.parse(localStorage.getItem(HISTORY_KEY))||[];
+  history.forEach(m=>addMessage(m.content,m.role,false));
+ }catch(e){history=[];}
+ if(!history.length)addMessage("नमस्ते! मैं सनराकू AI हूँ। मुझसे कुछ भी पूछ सकते हो।","assistant",false);
+}
+
+async function askAI(message,extra=null){
+ const messages=extra||history.slice(-20);
+ const response=await fetch(API_URL,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({message,messages})
+ });
+ if(!response.ok)throw new Error("Server error: "+response.status);
+ const data=await response.json();
+ if(!data.reply)throw new Error("AI का जवाब नहीं मिला।");
+ return data.reply;
+}
+
+async function sendMessage(){
+ if(busy)return;
+ const input=document.getElementById("message");
+ const message=input.value.trim();
+ if(!message)return;
+ input.value="";
+ addMessage(message,"user");
+ if(document.getElementById("readMessages").value==="both")speakText(message);
+ await getAIReply(message);
+}
+
+async function getAIReply(message){
+ if(busy)return;
+ busy=true;
+ document.getElementById("chatStatus").textContent="जवाब तैयार हो रहा है...";
+ const loading=addMessage("सोच रहा हूँ...","assistant",false);
+ try{
+  const reply=await askAI(message);
+  loading.textContent=reply;
+  history.push({role:"assistant",content:reply});
+  history=history.slice(-40);
+  saveHistory();
+  document.getElementById("chatStatus").textContent="जवाब तैयार है।";
+  if(conversationMode){
+   speakText(reply,()=>{if(conversationMode)setTimeout(startListening,500);});
+  }else if(document.getElementById("voiceEnabled").value==="on"&&document.getElementById("readMessages").value!=="off"){
+   speakText(reply);
+  }
+ }catch(e){
+  loading.textContent="कनेक्शन में समस्या है।";
+  document.getElementById("chatStatus").textContent=e.message;
+ }finally{busy=false;}
+}
+
+function newChat(){
+ if(!confirm("नई बातचीत शुरू करें?"))return;
+ history=[];
+ saveHistory();
+ chatBox.innerHTML="";
+ addMessage("नमस्ते! मैं सनराकू AI हूँ।","assistant");
+ stopSpeaking();
+}
+
+async function translateText(){
+ const input=document.getElementById("translateInput").value.trim();
+ if(!input)return;
+ const lang=document.getElementById("targetLanguage").value;
+ const output=document.getElementById("translateOutput");
+ document.getElementById("translateStatus").textContent="अनुवाद हो रहा है...";
+ try{
+  const result=await askAI("Translate into "+lang+". Return only translated text:\n"+input,[]);
+  output.textContent=result;
+  document.getElementById("translateStatus").textContent="अनुवाद पूरा हुआ।";
+ }catch(e){
+  output.textContent="अनुवाद नहीं हो सका।";
+  document.getElementById("translateStatus").textContent=e.message;
+ }
+}
+
+function copyTranslation(){
+ navigator.clipboard.writeText(document.getElementById("translateOutput").textContent).catch(()=>{});
+}
+
+async function askExam(){
+ if(examBusy)return;
+ const question=document.getElementById("examInput").value.trim();
+ if(!question)return;
+ examBusy=true;
+ const output=document.getElementById("examOutput");
+ document.getElementById("examStatus").textContent="जवाब तैयार हो रहा है...";
+ output.textContent="कृपया प्रतीक्षा करें...";
+ try{
+  const answer=await askAI("You are SUNRAKU Exam AI. Explain this academic question clearly in Hindi:\n"+question,[]);
+  output.textContent=answer;
+  document.getElementById("examStatus").textContent="जवाब तैयार है।";
+  speakText(answer);
+ }catch(e){
+  output.textContent="जवाब नहीं मिल सका।";
+  document.getElementById("examStatus").textContent=e.message;
+ }finally{examBusy=false;}
+}
+
+function clearExam(){
+ document.getElementById("examInput").value="";
+ document.getElementById("examOutput").textContent="यहाँ जवाब दिखाई देगा।";
+ document.getElementById("examStatus").textContent="";
+}
+function speakExamAnswer(){speakText(document.getElementById("examOutput").textContent);}
+function copyExamAnswer(){navigator.clipboard.writeText(document.getElementById("examOutput").textContent).catch(()=>{});}
+
+function loadVoices(){
+ if(!("speechSynthesis" in window))return;
+ availableVoices=speechSynthesis.getVoices();
+ const gender=document.getElementById("voiceGender").value;
+ const old=voiceSelect.value;
+ voiceSelect.innerHTML="";
+ let filtered=availableVoices.filter(v=>{
+  const n=v.name.toLowerCase();
+  return gender==="female"?/female|woman|zira|samantha|heera/i.test(n):/male|man|david|daniel/i.test(n);
+ });
+ if(!filtered.length)filtered=availableVoices;
+ filtered.forEach(v=>{
+  const o=document.createElement("option");
+  o.value=availableVoices.indexOf(v);
+  o.textContent=v.name+" ("+v.lang+")";
+  voiceSelect.appendChild(o);
+ });
+ if([...voiceSelect.options].some(o=>o.value===old))voiceSelect.value=old;
+ restoreSettings();
+}
+
+function restoreSettings(){
+ try{
+  const s=JSON.parse(localStorage.getItem(SETTINGS_KEY))||{};
+  if(s.voiceEnabled)document.getElementById("voiceEnabled").value=s.voiceEnabled;
+  if(s.gender)document.getElementById("voiceGender").value=s.gender;
+  if(s.rate)document.getElementById("voiceRate").value=s.rate;
+  if(s.language)document.getElementById("voiceLanguage").value=s.language;
+  if(s.readMessages)document.getElementById("readMessages").value=s.readMessages;
+  if(s.voice!==undefined)voiceSelect.value=s.voice;
+ }catch(e){}
+}
+
+function saveSettings(){
+ try{
+  localStorage.setItem(SETTINGS_KEY,JSON.stringify({
+   voice:voiceSelect.value,
+   gender:document.getElementById("voiceGender").value,
+   rate:document.getElementById("voiceRate").value,
+   language:document.getElementById("voiceLanguage").value,
+   voiceEnabled:document.getElementById("voiceEnabled").value,
+   readMessages:document.getElementById("readMessages").value
+  }));
+ }catch(e){}
+}
+
+voiceSelect.onchange=saveSettings;
+document.getElementById("voiceRate").onchange=saveSettings;
+document.getElementById("voiceLanguage").onchange=saveSettings;
+document.getElementById("voiceGender").onchange=()=>{loadVoices();saveSettings();};
+document.getElementById("voiceEnabled").onchange=()=>{
+ saveSettings();
+ if(document.getElementById("voiceEnabled").value==="off")stopSpeaking();
+};
+document.getElementById("readMessages").onchange=saveSettings;
+
+if("speechSynthesis" in window){
+ speechSynthesis.onvoiceschanged=loadVoices;
+ loadVoices();
+}
+
+function cleanSpeechText(text){
+ return String(text)
+ .replace(/SUNRAKU/gi,"सनराकू")
+ .replace(/```[\s\S]*?```/g," कोड ")
+ .replace(/`([^`]+)`/g,"$1")
+ .replace(/\[([^\]]+)\]\([^)]+\)/g,"$1")
+ .replace(/#{1,6}\s*/g,"")
+ .replace(/\*\*(.*?)\*\*/g,"$1")
+ .replace(/\*(.*?)\*/g,"$1")
+ .replace(/__(.*?)__/g,"$1")
+ .replace(/_(.*?)_/g,"$1")
+ .replace(/^\s*[-•]\s+/gm,"")
+ .replace(/^\s*\d+\.\s+/gm,"")
+ .replace(/[>*_#|]/g,"")
+ .replace(/[\u{1F300}-\u{1FAFF}]/gu,"")
+ .replace(/[ \t]+/g," ")
+ .replace(/\n+/g,". ")
+ .replace(/\s+([,.!?])/g,"$1")
+ .trim();
+}
+
+function speakText(text,onEnd){
+ if(!("speechSynthesis" in window)){
+  if(onEnd)onEnd();
+  return;
+ }
+ if(document.getElementById("voiceEnabled").value==="off"){
+  if(onEnd)onEnd();
+  return;
+ }
+ const clean=cleanSpeechText(text);
+ if(!clean){
+  if(onEnd)onEnd();
+  return;
+ }
+ speechSynthesis.cancel();
+ const language=document.getElementById("voiceLanguage").value;
+ const selected=availableVoices[Number(voiceSelect.value)];
+ const chunks=clean.match(/[^.!?।]+[.!?।]*/g)||[clean];
+ let index=0;
+ let finished=false;
+ function finish(){
+  if(finished)return;
+  finished=true;
+  if(onEnd)onEnd();
+ }
+ function speakNext(){
+  if(index>=chunks.length){finish();return;}
+  const part=chunks[index++].trim();
+  if(!part){speakNext();return;}
+  const u=new SpeechSynthesisUtterance(part);
+  if(selected){u.voice=selected;u.lang=selected.lang;}
+  else{u.lang=language;}
+  u.rate=Number(document.getElementById("voiceRate").value);
+  u.onend=speakNext;
+  u.onerror=()=>{
+   if(index<chunks.length)setTimeout(speakNext,300);
+   else finish();
+  };
+  speechSynthesis.speak(u);
+ }
+ speechSynthesis.resume();
+ speakNext();
+}
+
+function stopSpeaking(){
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+}
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+ recognition=new SR();
+ recognition.lang="hi-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ recognition.onresult=async e=>{
+  const spoken=e.results[0][0].transcript;
+  document.getElementById("message").value=spoken;
+  if(conversationMode){
+   addMessage(spoken,"user");
+   await getAIReply(spoken);
+  }else document.getElementById("voiceStatus").textContent="आपने कहा: "+spoken;
+ };
+ recognition.onerror=e=>{
+  document.getElementById("voiceStatus").textContent="Voice error: "+e.error;
+  if(e.error==="not-allowed"){conversationMode=false;updateConversationButton();}
+ };
+ recognition.onend=()=>{
+  if(conversationMode&&!busy)setTimeout(()=>{if(conversationMode)startListening();},700);
+ };
+}
+
+function startListening(){
+ if(!recognition){alert("Chrome में Voice Recognition इस्तेमाल करें।");return;}
+ try{
+  recognition.lang=document.getElementById("voiceLanguage").value;
+  recognition.start();
+  document.getElementById("voiceStatus").textContent="🎤 सुन रहा हूँ...";
+ }catch(e){}
+}
+
+function toggleConversation(){
+ conversationMode=!conversationMode;
+ if(!conversationMode){
+  try{recognition.stop();}catch(e){}
+  stopSpeaking();
+ }
+ updateConversationButton();
+ if(conversationMode)startListening();
+}
+
+function updateConversationButton(){
+ document.getElementById("conversationButton").textContent=conversationMode?"⏹ Stop Conversation":"▶ Start Conversation";
+ document.getElementById("conversationStatus").textContent=conversationMode?"🎙️ सनराकू AI आपकी बात सुन रहा है।":"Conversation बंद है।";
+}
+
+loadHistory();
+restoreSettings();
+</script>
+</body>
+</html>
